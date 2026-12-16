@@ -1,7 +1,7 @@
 
 # DID PLC Specification
 
-This git repository contains specification text for the DID PLC method.
+This git repository contains specification text for the DID PLC method. You can view the [current version](./plc.md).
 
 DID PLC is a self-authenticating [DID](https://www.w3.org/TR/did-core/) method which is strongly-consistent, recoverable, and allows for key rotation. PLC stands for "Public Ledger of Credentials".
 
