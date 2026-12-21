@@ -68,7 +68,11 @@ There is also a deprecated legacy operation format, supported _only_ for creatio
 
 Legacy `create` operations are stored in the PLC registry and may be returned in responses, so validating software needs to support that format. Conversion of the legacy format to "regular" operation format is relatively straight-forward, but there exist many `did:plc` identifiers where the DID identifier itself is based on the hash of the old format, so they will unfortunately be around forever.
 
+Operations must be rejected as invalid if they have an unknown `type`, contain unexpected data fields, have incorrect field data types, have duplicate fields, contain invalid Unicode strings, etc.
+
 The process for signing and hashing operation objects is to first encode them in the DAG-CBOR binary serialization format. [DAG-CBOR](https://ipld.io/specs/codecs/dag-cbor/spec/) is a restricted subset of the Concise Binary Object Representation (CBOR), an IETF standard (RFC 8949), with semantics and value types similar to JSON.
+
+Any CID fields (eg, `prev`) are encoded as simple strings, not as CBOR tag 42 "CID Links" or as JSOn wrapper objects.
 
 As an anti-abuse mechanism, operations have a maximum size when encoded as DAG-CBOR. The current limit is 7500 bytes.
 
@@ -92,6 +96,8 @@ For `prev` references, the SHA-256 of the previous operation's bytes are encoded
 - `base32` multibase encoding (prefix: `b`)
 - `dag-cbor` multibase type (code: 0x71)
 - `sha-256` multihash (code: 0x12)
+
+CIDs which do not match these parameters are invalid and must be rejected.
 
 Rotation keys are serialized as strings using [did:key](https://w3c-ccg.github.io/did-key-spec/), and only `secp256k1` ("k256") and NIST P-256 ("p256") are currently supported.
 
