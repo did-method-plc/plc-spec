@@ -215,7 +215,7 @@ The PLC-specific state data (based on the most recent operation) can be fetched 
 
 As an additional check against abuse by the PLC server, and to promote resiliency, the set of all identifiers is enumerable, and the set of all operations for all identifiers (even "nullified" operations) can be enumerated and audited.
 
-The log of currently-valid operations for a given DID, as JSON, can be found at: `https://plc.directory/:did/log/audit`
+The log of currently-valid operations for a given DID, as JSON, can be found at: `https://plc.directory/:did/log`
 
 The audit history of a given DID (complete with timestamps and invalidated forked histories), as JSON, can be found at: `https://plc.directory/:did/log/audit`
 
