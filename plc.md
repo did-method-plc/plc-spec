@@ -134,6 +134,8 @@ The PLC server will accept this recovery operation as long as:
 - it is submitted within 72hrs of the to-be-invalidated operation (the first operation after the fork)
 - the key used for the signature has a lower index in the `rotationKeys` array of the prior operation than the key that signed the to-be-invalidated operation
 
+It is the responsibility of identity holders to configure keys with appropriate priority order, detect unauthorized PLC operations, and to override them by submitting a recovery operation within the invalidation time window. The PLC server itself does not provide automated monitoring or recovery, but independent service providers could.
+
 ### Privacy and Security Concerns
 
 The full history of DID operations and updates, including timestamps, is permanently publicly accessible. This is true even after DID deactivation. It is important to recognize (and communicate to account holders) that any personally identifiable information (PII) encoded in `alsoKnownAs` URIs will be publicly visible even after DID deactivation, and can not be redacted or purged.
