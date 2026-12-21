@@ -22,7 +22,7 @@ Every update operation to the DID identifier, including the initial creation ope
 
 Operations are signed and submitted to the central PLC directory server over an un-authenticated HTTP request. The PLC server validates operations against any and all existing operations on the DID (including signature validation, recovery time windows, etc), and either rejects the operation or accepts and permanently stores the operation, along with a server-generated timestamp.
 
-A special operation type is a "tombstone", which clears all of the data fields and permanently deactivates the DID. No new operations can not follow a tombstone operation (aka, an operation `prev` can not reference a tombstone operation). Note that the usual recovery time window applies to tombstone operations.
+A special operation type is a "tombstone", which clears all of the data fields and permanently deactivates the DID. No new operations can follow a tombstone operation (aka, an operation `prev` can not reference a tombstone operation). Note that the usual recovery time window applies to tombstone operations.
 
 Note that `rotationKeys` and `verificationMethods` (signing keys) may have public keys which are reused across many accounts. There is not necessarily a one-to-one mapping between a DID and either rotation keys or signing keys.
 
@@ -69,9 +69,9 @@ There is also a deprecated legacy operation format, supported _only_ for creatio
 Legacy `create` operations are stored in the PLC registry and may be returned in responses, so validating software needs to support that format. As an operational rule, the directory no longer accepts new legacy genesis operations going forward. Hashes (CIDs), signatures, and DID identifier strings are computed from the legacy operation CBOR encoding. Conversion of the legacy format to "regular" operation format for the purpose of validating operation logs is relatively straight-forward:
 
 - `verificationMethods` gets a single pair with key `atproto` and the value of `signingKey`
-- `rotationKeys` gets two keys: `recoveryKey` followed by `signingKey`. If the two keys are the same, include only one entry.
-- `alsoKnownAs` gets a single element: `handle` with `at://` added as a prefix
-- `services` gets a single pair with key `atproto_pds`, type `AtprotoPersonalDataServer`, and the previous `service` string as the endpoint URL
+- `rotationKeys` gets two keys: `recoveryKey` followed by `signingKey`
+- `alsoKnownAs` gets a single element: `handle` (with `at://` prefix)
+- `services` gets a single pair with key `atproto_pds`, type `AtprotoPersonalDataServer`, and the previous `service` value (with `https://` prefix) as the endpoint URL
 
 Operations must be rejected as invalid if they have an unknown `type`, contain unexpected data fields, have incorrect field data types, have duplicate fields, contain invalid Unicode strings, etc.
 
@@ -293,7 +293,7 @@ In certain error conditions, the server will close the connection with a "reason
 
 The PLC directory service assigns sequence numbers (`seq`) to all accepted operations. These sequence numbers should be seen as an operational detail to facilitate synchronization, and not an intrinsic property of the operations themselves. Sequence numbers are only visible in `/export*` API responses, and they exist to facilitate pagination/cursoring through these endpoints.
 
-A PLC mirror or replica service could plausibly assign different sequence numbers to the same operations, so long as the operation ordering is internally consistent. Replicas and mirrors should preserve the `createdAt` timestamps received from the upstream directory.
+A PLC mirror or replica service could plausibly assign different sequence numbers to the same operations, so long as the operation ordering is internally consistent. Replicas and mirrors must preserve the `createdAt` timestamps received from the upstream directory.
 
 ## Example
 
