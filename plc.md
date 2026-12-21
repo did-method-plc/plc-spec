@@ -448,6 +448,14 @@ It is conceivable that longer DID PLCs, with more of the SHA-256 characters, wil
 
 ## Changelog
 
+### UNRELEASED
+
+- Update to match operational limits (4000 JSON bytes, 10 `rotationKeys`).
+- Expand on PLC directory server threat model.
+- Discuss identifier truncated hash collisions.
+- Clarify how to order legacy op keys as rotation keys.
+- Many smaller clarifications and corrections.
+
 ### 2026-11-23 (v0.3.1)
 
 - Specify `ETag` and `If-Match` HTTP headers
