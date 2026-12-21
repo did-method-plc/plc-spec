@@ -126,13 +126,13 @@ The set of rotation keys for a DID is not included in the DID document. They are
 
 Keys are listed in the `rotationKeys` field of operations in order of descending authority.
 
-The PLC server provides a 72hr window during which a higher authority rotation key can "rewrite" history, clobbering any operations (or chain of operations) signed by a lower-authority rotation key.
+The PLC server provides a 72hr window after a given operation is accepted, during which a higher authority rotation key can "rewrite" history and clobber any operations (or chain of operations) signed by a lower-authority rotation key.
 
 To do so, that key must sign a new operation that points to the CID of the last "valid" operation - ie the fork point.
 The PLC server will accept this recovery operation as long as:
 
-- it is submitted within 72hrs of the to-be-invalidated operation
-- the key used for the signature has a lower index in the `rotationKeys` array than the key that signed the to-be-invalidated operation
+- it is submitted within 72hrs of the to-be-invalidated operation (the first operation after the fork)
+- the key used for the signature has a lower index in the `rotationKeys` array of the prior operation than the key that signed the to-be-invalidated operation
 
 ### Privacy and Security Concerns
 
