@@ -148,18 +148,21 @@ The timestamp metadata encoded in the PLC audit log could be cross-verified agai
 
 If "rotation" and "signing" keys are reused across multiple accounts, it could reveal non-public identity details or relationships. For example, if two individuals cross-share rotation keys as a trusted backup, that information is public. If device-local recovery or signing keys are uniquely shared by two identifiers, that would indicate that those identities may actually be the same person.
 
+Identifier strings are truncated, with 24 characters of base32 data, encoding 120 bits. It is not infeasable for a well-resourced attacker to find a hash collision: a genesis operation with different contents which yields the same truncated identifier as an existing DID. The PLC directory server must reject new genesis operations that collide with an existing identifier.
+
 #### PLC Server Trust Model
 
 The PLC directory server has a public HTTP endpoint to receive operation submissions from any client without authentication. The directory server verifies operations, orders them according to recovery rules, and makes the log of operations publicly available.
 
 The operation log is mostly self-certifying, and contains all the information needed to construct (or verify) the the current state of the DID document. Operation timestamps are determined and stored by the directory server and are not self-certifying. Note that the "recovery" precedence rules depend on timestamps. This means that in scenarios involving a recovery operation, manipulation of operation timestamps can impact which branch of the operation log is valid.
 
-Some trust is required in the PLC server. Its attacks are limited to:
+Some trust is required in the PLC directory server. Its attacks are limited to:
 
 - Denial of service: rejecting valid operations, or refusing to serve some information about certain DIDs
 - History redaction: the server could hide previously accepted valid operations, impacting the current state of a DID document
 - Timestamp manipulation: the server can falsify operation timestamps to present alternative views on which operations arrived when, which can impact forking logic
 - Naive DID resolution: clients which do not fetch and verify complete PLC operation logs can be served falsified DID documents
+- Alternative genesis operation: in the event of a (mined) identifier hash collision (multiple genesis operations with the same truncated DID string), the directory could chose which operation log to serve
 
 ### DID Creation
 
