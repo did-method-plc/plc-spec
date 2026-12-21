@@ -22,7 +22,7 @@ Every update operation to the DID identifier, including the initial creation ope
 
 Operations are signed and submitted to the central PLC directory server over an un-authenticated HTTP request. The PLC server validates operations against any and all existing operations on the DID (including signature validation, recovery time windows, etc), and either rejects the operation or accepts and permanently stores the operation, along with a server-generated timestamp.
 
-A special operation type is a "tombstone", which clears all of the data fields and permanently deactivates the DID. Note that the usual recovery time window applies to tombstone operations.
+A special operation type is a "tombstone", which clears all of the data fields and permanently deactivates the DID. Regular operations can not follow a tombstone operation. Note that the usual recovery time window applies to tombstone operations.
 
 Note that `rotationKeys` and `verificationMethods` (signing keys) may have public keys which are reused across many accounts. There is not necessarily a one-to-one mapping between a DID and either rotation keys or signing keys.
 
