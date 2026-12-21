@@ -66,7 +66,7 @@ There is also a deprecated legacy operation format, supported _only_ for creatio
 - `prev` (null): always include, but always with value `null`
 - `sig` (string): signature of the operation (same as above)
 
-Legacy `create` operations are stored in the PLC registry and may be returned in responses, so validating software needs to support that format. Conversion of the legacy format to "regular" operation format is relatively straight-forward, but there exist many `did:plc` identifiers where the DID identifier itself is based on the hash of the old format, so they will unfortunately be around forever.
+Legacy `create` operations are stored in the PLC registry and may be returned in responses, so validating software needs to support that format. Conversion of the legacy format to "regular" operation format is relatively straight-forward: the `signingKey` becomes a member of `verificationMethods` (with key `atproto`), and the `recoveryKey` becomes the sole member of `rotationKeys`. There exist many `did:plc` identifiers where the DID identifier itself is based on the hash of the old format, so they will unfortunately be around forever.
 
 Operations must be rejected as invalid if they have an unknown `type`, contain unexpected data fields, have incorrect field data types, have duplicate fields, contain invalid Unicode strings, etc.
 
