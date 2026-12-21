@@ -94,7 +94,7 @@ For `prev` references, the SHA-256 of the previous operation's bytes are encoded
 
 - CIDv1
 - `base32` multibase encoding (prefix: `b`)
-- `dag-cbor` multibase type (code: 0x71)
+- `dag-cbor` multicodec type (code: 0x71)
 - `sha-256` multihash (code: 0x12)
 
 CIDs which do not match these parameters are invalid and must be rejected.
