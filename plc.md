@@ -293,7 +293,7 @@ In certain error conditions, the server will close the connection with a "reason
 
 The PLC directory service assigns sequence numbers (`seq`) to all accepted operations. These sequence numbers should be seen as an operational detail to facilitate synchronization, and not an intrinsic property of the operations themselves. Sequence numbers are only visible in `/export*` API responses, and they exist to facilitate pagination/cursoring through these endpoints.
 
-A PLC mirror or replica service could plausibly assign different sequence numbers to the same operations, so long as the operation ordering is internally consistent.
+A PLC mirror or replica service could plausibly assign different sequence numbers to the same operations, so long as the operation ordering is internally consistent. Replicas and mirrors should preserve the `createdAt` timestamps received from the upstream directory.
 
 ## Example
 
