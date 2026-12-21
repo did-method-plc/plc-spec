@@ -105,18 +105,19 @@ The signing keys (`verificationMethods`) are also serialized using `did:key` in 
 
 Although `verificationMethods` signing keys can be of any key type (unlike rotation keys), they must still be syntactically valid. i.e. They must have a `did:key:` prefix, followed by a `base58btc` multibase string.
 
-The DID itself is derived from the hash of the first operation in the log, called the "genesis" operation. The signed operation is encoded in DAG-CBOR; the bytes are hashed with SHA-256; the hash bytes are `base32`-encoded (not hex encoded) as a string; and that string is truncated to 24 chars to yield the "identifier" segment of the DID.
+The DID itself is derived from the hash of the first operation in the log, called the "genesis" operation. The signed operation is encoded in DAG-CBOR; the bytes are hashed with SHA-256; the hash bytes are `base32` encoded as a string; and that string is truncated to 24 chars to yield the "identifier" segment of the DID. The `base32` alphabet used is lowercase [RFC-4648 Section 6](https://www.rfc-editor.org/info/rfc4648/#section-6).
 
 In pseudo-code:
 `did:plc:${base32Encode(sha256(createOp)).slice(0,24)}`
 
 ### Identifier Syntax
 
-The DID PLC method name is `plc`. The identifier part is 24 characters long, including only characters from the `base32` encoding set. An example is `did:plc:yk4dd2qkboz2yv6tpubpc6co`. This means:
+The DID PLC method name is `plc`. An example is `did:plc:yk4dd2qkboz2yv6tpubpc6co`. The syntax rules are:
 
-- the overall identifier length is 32 characters
-- the entire identifier is lower-case (and should be normalized to lower-case)
-- the entire identifier is ASCII, and includes only the characters `a-z`, `0-9`, and `:` (and does not even use digits `0189`)
+- the overall DID string is 32 ASCII characters: an 8 character prefix (`did:plc:`) followed by a 24 character "identifier" part
+- the "identifer" part contains only characters from the `base32` encoding set
+- the entire DID string is lower-case (and should be normalized to lower-case)
+- the entire DID string is ASCII, and includes only the characters `a-z`, `0-9`, and `:` (and does not actually use digits `0189`)
 
 ### Key Rotation & Account Recovery
 
