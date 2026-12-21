@@ -22,7 +22,7 @@ Every update operation to the DID identifier, including the initial creation ope
 
 Operations are signed and submitted to the central PLC directory server over an un-authenticated HTTP request. The PLC server validates operations against any and all existing operations on the DID (including signature validation, recovery time windows, etc), and either rejects the operation or accepts and permanently stores the operation, along with a server-generated timestamp.
 
-A special operation type is a "tombstone", which clears all of the data fields and permanently deactivates the DID. Regular operations can not follow a tombstone operation. Note that the usual recovery time window applies to tombstone operations.
+A special operation type is a "tombstone", which clears all of the data fields and permanently deactivates the DID. No new operations can not follow a tombstone operation (aka, an operation `prev` can not reference a tombstone operation). Note that the usual recovery time window applies to tombstone operations.
 
 Note that `rotationKeys` and `verificationMethods` (signing keys) may have public keys which are reused across many accounts. There is not necessarily a one-to-one mapping between a DID and either rotation keys or signing keys.
 
@@ -66,7 +66,12 @@ There is also a deprecated legacy operation format, supported _only_ for creatio
 - `prev` (null): always include, but always with value `null`
 - `sig` (string): signature of the operation (same as above)
 
-Legacy `create` operations are stored in the PLC registry and may be returned in responses, so validating software needs to support that format. Conversion of the legacy format to "regular" operation format is relatively straight-forward: the `signingKey` becomes a member of `verificationMethods` (with key `atproto`), and the `recoveryKey` and `signingKey` both become the members member of `rotationKeys` (with `recoveryKey` ordered first, for higher priority). There exist many `did:plc` identifiers where the DID identifier itself is based on the hash of the old format, so they will unfortunately be around forever.
+Legacy `create` operations are stored in the PLC registry and may be returned in responses, so validating software needs to support that format. As an operational rule, the directory no longer accepts new legacy genesis operations going forward. Hashes (CIDs), signatures, and DID identifier strings are computed from the legacy operation CBOR encoding. Conversion of the legacy format to "regular" operation format for the purpose of validating operation logs is relatively straight-forward:
+
+- `verificationMethods` gets a single pair with key `atproto` and the value of `signingKey`
+- `rotationKeys` gets two keys: `recoveryKey` followed by `signingKey`. If the two keys are the same, include only one entry.
+- `alsoKnownAs` gets a single element: `handle` with `at://` added as a prefix
+- `services` gets a single pair with key `atproto_pds`, type `AtprotoPersonalDataServer`, and the previous `service` string as the endpoint URL
 
 Operations must be rejected as invalid if they have an unknown `type`, contain unexpected data fields, have incorrect field data types, have duplicate fields, contain invalid Unicode strings, etc.
 
@@ -149,7 +154,7 @@ The timestamp metadata encoded in the PLC audit log could be cross-verified agai
 
 If "rotation" and "signing" keys are reused across multiple accounts, it could reveal non-public identity details or relationships. For example, if two individuals cross-share rotation keys as a trusted backup, that information is public. If device-local recovery or signing keys are uniquely shared by two identifiers, that would indicate that those identities may actually be the same person.
 
-Identifier strings are truncated, with 24 characters of base32 data, encoding 120 bits. It is not infeasable for a well-resourced attacker to find a hash collision: a genesis operation with different contents which yields the same truncated identifier as an existing DID. The PLC directory server must reject new genesis operations that collide with an existing identifier.
+Identifier strings are truncated, with 24 characters of base32 data, encoding 120 bits. Mining for a second genesis for an existing identifier (a second preiage) is not feasible, but a well-resourced attacker could find two genesis operations that share a truncated identifier (a birthday collision). Such a DID would have two separate valid operation logs. The PLC directory server must reject new genesis operations that collide with an existing identifier.
 
 #### PLC Server Trust Model
 
@@ -302,11 +307,11 @@ const genesisOp = {
     atproto: 'did:key:zSigningKey',
   },
   rotationKeys: ['did:key:zRecoveryKey', 'did:key:zRotationKey'],
-  alsoKnownAs: ['at://alice.test'],
+  alsoKnownAs: ['at://alice.example.com'],
   services: {
     atproto_pds: {
       type: 'AtprotoPersonalDataServer',
-      endpoint: 'https://example.test',
+      endpoint: 'https://pds.example.com',
     },
   },
   prev: null,
@@ -320,11 +325,11 @@ const updateKeys = {
     atproto: 'did:key:zSigningKey',
   },
   rotationKeys: ['did:key:zNewRecoveryKey', 'did:key:zRotationKey'],
-  alsoKnownAs: ['at://alice.test'],
+  alsoKnownAs: ['at://alice.example.com'],
   services: {
     atproto_pds: {
       type: 'AtprotoPersonalDataServer',
-      endpoint: 'https://example.test',
+      endpoint: 'https://pds.example.com',
     },
   },
   prev: CID(genesisOp),
@@ -339,11 +344,11 @@ const invalidUpdate = {
     atproto: 'did:key:zAttackerKey',
   },
   rotationKeys: ['did:key:zAttackerKey'],
-  alsoKnownAs: ['at://bob.test'],
+  alsoKnownAs: ['at://bob.example.com'],
   services: {
     atproto_pds: {
       type: 'AtprotoPersonalDataServer',
-      endpoint: 'https://example.test',
+      endpoint: 'https://pds.example.com',
     },
   },
   prev: CID(updateKeys),
@@ -357,11 +362,11 @@ const recoveryOp = {
     atproto: 'did:key:zSigningKey',
   },
   rotationKeys: ['did:key:zRecoveryKey'],
-  alsoKnownAs: ['at://alice.test'],
+  alsoKnownAs: ['at://alice.example.com'],
   services: {
     atproto_pds: {
       type: 'AtprotoPersonalDataServer',
-      endpoint: 'https://example.test',
+      endpoint: 'https://pds.example.com',
     },
   },
   prev: CID(genesisOp),
@@ -450,7 +455,7 @@ It is conceivable that longer DID PLCs, with more of the SHA-256 characters, wil
 
 ### UNRELEASED
 
-- Update to match operational limits (4000 JSON bytes, 10 `rotationKeys`).
+- Update to match operational limits (4000 bytes, 10 `rotationKeys`).
 - Expand on PLC directory server threat model.
 - Discuss identifier truncated hash collisions.
 - Clarify how to order legacy op keys as rotation keys.
