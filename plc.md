@@ -108,7 +108,7 @@ Although `verificationMethods` signing keys can be of any key type (unlike rotat
 The DID itself is derived from the hash of the first operation in the log, called the "genesis" operation. The signed operation is encoded in DAG-CBOR; the bytes are hashed with SHA-256; the hash bytes are `base32` encoded as a string; and that string is truncated to 24 chars to yield the "identifier" segment of the DID. The `base32` alphabet used is lowercase [RFC-4648 Section 6](https://www.rfc-editor.org/info/rfc4648/#section-6).
 
 In pseudo-code:
-`did:plc:${base32Encode(sha256(createOp)).slice(0,24)}`
+`did:plc:${base32Encode(sha256(cborEncode(createOp))).slice(0,24)}`
 
 ### Identifier Syntax
 
