@@ -13,7 +13,7 @@ Control over a `did:plc` identity rests in a set of reconfigurable rotation keys
 The metadata associated with an active `did:plc` identifier at any point in time is listed below. The encoding and structure differs somewhat from DID document formatting and semantics, but this information is sufficient to render a valid DID document.
 
 - `did` (string): the full DID identifier
-- `rotationKeys` (array of strings): priority-ordered list of public keys in `did:key` encoding. must include least 1 key and at most 5 keys, with no duplication. control of the DID identifier rests in these keys. not included in DID document.
+- `rotationKeys` (array of strings): priority-ordered list of public keys in `did:key` encoding. Must include least 1 key and at most 10 keys, with no duplication. control of the DID identifier rests in these keys. not included in DID document.
 - `verificationMethods` (map with string keys and values): maps protocol IDs to cryptographic public keys, stored in `did:key` encoding. The protocol ID strings should not include a `#` prefix; that will be added when rendering the DID document. Used to generate `verificationMethod` section of DID document. These keys do not have control over the DID document.
 - `alsoKnownAs` (array of strings): priority-ordered list of URIs which indicate other names or aliases associated with the DID identifier
 - `services` (map with string keys; values are maps with `type` and `endpoint` string fields): a set of service / URL mappings. The key strings should not include a `#` prefix; that will be added when rendering the DID document.
@@ -72,9 +72,9 @@ Operations must be rejected as invalid if they have an unknown `type`, contain u
 
 The process for signing and hashing operation objects is to first encode them in the DAG-CBOR binary serialization format. [DAG-CBOR](https://ipld.io/specs/codecs/dag-cbor/spec/) is a restricted subset of the Concise Binary Object Representation (CBOR), an IETF standard (RFC 8949), with semantics and value types similar to JSON.
 
-Any CID fields (eg, `prev`) are encoded as simple strings, not as CBOR tag 42 "CID Links" or as JSOn wrapper objects.
+Any CID fields (eg, `prev`) are encoded as simple strings, not as CBOR tag 42 "CID Links" or as JSON wrapper objects.
 
-As an anti-abuse mechanism, operations have a maximum size when encoded as DAG-CBOR. The current limit is 7500 bytes.
+As an anti-abuse mechanism, operations have a maximum size when encoded as DAG-CBOR. The current limit is 4000 bytes.
 
 For signatures, the object is first encoded as DAG-CBOR _without_ the `sig` field at all (as opposed to a `null` value in that field). Those bytes are signed using ECDSA-SHA256, and the signature value is encoded as follows:
 
