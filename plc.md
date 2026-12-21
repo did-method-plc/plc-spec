@@ -142,14 +142,16 @@ If "rotation" and "signing" keys are reused across multiple accounts, it could r
 
 #### PLC Server Trust Model
 
-The PLC server has a public endpoint to receive operation objects from any client (without authentication). The server verifies operations, orders them according to recovery rules, and makes the log of operations publicly available.
+The PLC directory server has a public HTTP endpoint to receive operation submissions from any client without authentication. The directory server verifies operations, orders them according to recovery rules, and makes the log of operations publicly available.
 
-The operation log is self-certifying, and contains all the information needed to construct (or verify) the the current state of the DID document.
+The operation log is mostly self-certifying, and contains all the information needed to construct (or verify) the the current state of the DID document. Operation timestamps are determined and stored by the directory server and are not self-certifying. Note that the "recovery" precedence rules depend on timestamps. This means that in scenarios involving a recovery operation, manipulation of operation timestamps can impact which branch of the operation log is valid.
 
 Some trust is required in the PLC server. Its attacks are limited to:
 
-- Denial of service: rejecting valid operations, or refusing to serve some information about the DID
-- Misordering: In the event of a fork in DID document history, the server could choose to serve the "wrong" fork
+- Denial of service: rejecting valid operations, or refusing to serve some information about certain DIDs
+- History redaction: the server could hide previously accepted valid operations, impacting the current state of a DID document
+- Timestamp manipulation: the server can falsify operation timestamps to present alternative views on which operations arrived when, which can impact forking logic
+- Naive DID resolution: clients which do not fetch and verify complete PLC operation logs can be served falsified DID documents
 
 ### DID Creation
 
@@ -272,7 +274,7 @@ In certain error conditions, the server will close the connection with a "reason
 
 ### Sequence Number Semantics
 
-The PLC directory service assigns sequence numbers (`seq`) to all accepted operations. These sequence numbers should be seen as an annotation of the authenticated data (similarly to `createdAt` timestamps), and not an intrinsic property of the operations themselves. Sequence numbers are only visible in `/export*` API responses, and they exist to facilitate pagination/cursoring through these endpoints.
+The PLC directory service assigns sequence numbers (`seq`) to all accepted operations. These sequence numbers should be seen as an operational detail to facilitate synchronization, and not an intrinsic property of the operations themselves. Sequence numbers are only visible in `/export*` API responses, and they exist to facilitate pagination/cursoring through these endpoints.
 
 A PLC mirror or replica service could plausibly assign different sequence numbers to the same operations, so long as the operation ordering is internally consistent.
 
