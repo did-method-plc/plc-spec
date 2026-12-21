@@ -408,7 +408,7 @@ Will be presented as the following DID document:
   alsoKnownAs: [ 'at://alice.example.com' ],
   verificationMethod: [
     {
-      id: '#atproto',
+      id: 'did:plc:7iza6de2dwap2sbkpav7c6c6#atproto',
       type: 'Multikey',
       controller: 'did:plc:7iza6de2dwap2sbkpav7c6c6',
       publicKeyMultibase: 'zDnaeh9v2RmcMo13Du2d6pjUf5bZwtauYxj3n9dYjw4EZUAR7'
