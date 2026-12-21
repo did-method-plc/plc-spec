@@ -115,7 +115,7 @@ In pseudo-code:
 The DID PLC method name is `plc`. An example is `did:plc:yk4dd2qkboz2yv6tpubpc6co`. The syntax rules are:
 
 - the overall DID string is 32 ASCII characters: an 8 character prefix (`did:plc:`) followed by a 24 character "identifier" part
-- the "identifer" part contains only characters from the `base32` encoding set
+- the "identifier" part contains only characters from the `base32` encoding set
 - the entire DID string is lowercase (and comparison is case-sensitive)
 - the entire DID string is ASCII, and includes only the characters `a-z`, `0-9`, and `:` (and does not actually use digits `0189`)
 
