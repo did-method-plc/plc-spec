@@ -189,7 +189,7 @@ To summarize the process of updating a new `did:plc` identifier:
 - serialize the "unsigned" operation with DAG-CBOR, and sign the resulting bytes with one of the previously-existing `rotationKeys`. encode the signature as `base64url`, and use that to construct a "signed" operation object
 - serialize the "signed" operation as simple JSON, and submit it via HTTP POST to `https://plc.directory/:did`
 - if the HTTP status code is successful, the DID has been updated
-- the DID update may be nullified by a "rotation" operation during the recovery window (currently 72hr)
+- the DID update may be nullified by a "recovery" operation during the recovery window (currently 72hr)
 
 Updates to an existing PLC identifier may use the `If-Match` HTTP header to prevent accidental rollbacks or clobbering. If the `If-Match` header includes a content hash (CID), it is matched against the current PLC op value, and the request will be rejected if not. If the `If-Match` header contains a wildcard (`*`), then the operation must be an update (not identifier creation).
 
@@ -202,7 +202,7 @@ To summarize the process of de-activating an existing `did:plc` identifier:
 - serialize the "unsigned" tombstone operation with DAG-CBOR, and sign the resulting bytes with one of the previously-existing `rotationKeys`. encode the signature as `base64url`, and use that to construct a "signed" tombstone operation object
 - serialize the "signed" tombstone operation as simple JSON, and submit it via HTTP POST to `https://plc.directory/:did`
 - if the HTTP status code is successful, the DID has been deactivated
-- the DID deactivation may be nullified by a "rotation" operation during the recovery window (currently 72hr)
+- the DID deactivation may be nullified by a "recovery" operation during the recovery window (currently 72hr)
 
 ### DID Resolution
 
