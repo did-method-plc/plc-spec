@@ -380,15 +380,15 @@ The following data:
   },
   rotationKeys: [
     'did:key:zDnaedvvAsDE6H3BDdBejpx9ve2Tz95cymyCAKF66JbyMh1Lt',
-    'did:key:zDnaeh9v2RmcMo13Du2d6pjUf5bZwtauYxj3n9dYjw4EZUAR7'
+    'did:key:zDnaeaJywFL3w6JkaCaRzrAsoiiDSM8nKsYAWTkJJm7cC9djq'
   ],
   alsoKnownAs: [
-    'at://alice.test'
+    'at://alice.example.com'
   ],
   services: {
     atproto_pds: {
       type: "AtprotoPersonalDataServer",
-      endpoint: "https://example.test"
+      endpoint: "https://pds.example.com"
     }
   }
 }
@@ -404,7 +404,7 @@ Will be presented as the following DID document:
     'https://w3id.org/security/suites/ecdsa-2019/v1'
   ],
   id: 'did:plc:7iza6de2dwap2sbkpav7c6c6',
-  alsoKnownAs: [ 'at://alice.test' ],
+  alsoKnownAs: [ 'at://alice.example.com' ],
   verificationMethod: [
     {
       id: '#atproto',
@@ -417,7 +417,7 @@ Will be presented as the following DID document:
     {
       id: '#atproto_pds',
       type: 'AtprotoPersonalDataServer',
-      serviceEndpoint: 'https://example2.com'
+      serviceEndpoint: 'https://pds.example.com'
     }
   ]
 }
