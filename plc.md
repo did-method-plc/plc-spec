@@ -154,7 +154,7 @@ The timestamp metadata encoded in the PLC audit log could be cross-verified agai
 
 If "rotation" and "signing" keys are reused across multiple accounts, it could reveal non-public identity details or relationships. For example, if two individuals cross-share rotation keys as a trusted backup, that information is public. If device-local recovery or signing keys are uniquely shared by two identifiers, that would indicate that those identities may actually be the same person.
 
-Identifier strings are truncated, with 24 characters of base32 data, encoding 120 bits. Mining for a second genesis for an existing identifier (a second preimage) is not feasible, but a well-resourced attacker could find two genesis operations that share a truncated identifier (a birthday collision). Such a DID would have two separate valid operation logs. The PLC directory server must reject new genesis operations that collide with an existing identifier.
+Identifier strings are truncated to 24 characters, which is 120 bits of data in base32 encoding. Mining for a second genesis operation for an existing identifier (a second preimage) is not feasible, but a well-resourced attacker could in theory mine for two new genesis operations that share a truncated identifier (a birthday collision). This would result in a new DID that has two distinct operation logs. This would be a very expensive attack and not gain the attacker any control or advantage over other identities. Just in case, the PLC directory server must reject new genesis operations that collide with an existing identifier.
 
 #### PLC Server Trust Model
 
@@ -168,7 +168,7 @@ Some trust is required in the PLC directory server. Its attacks are limited to:
 - History redaction: the server could hide previously accepted valid operations, impacting the current state of a DID document
 - Timestamp manipulation: the server can falsify operation timestamps to present alternative views on which operations arrived when, which can impact forking logic
 - Naive DID resolution: clients which do not fetch and verify complete PLC operation logs can be served falsified DID documents
-- Alternative genesis operation: in the event of a (mined) identifier hash collision (multiple genesis operations with the same truncated DID string), the directory could choose which operation log to serve
+- Multiple genesis operations: in the hypothetical situation of mined novel genesis operations which both hash to the same identifier (birthday collision), the directory could be inconsistent about which operation log to return. This would not impact any existing identities in the directory, and is not a serious concern in practice.
 
 ### DID Creation
 
