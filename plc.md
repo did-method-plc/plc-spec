@@ -13,16 +13,16 @@ Control over a `did:plc` identity rests in a set of reconfigurable rotation keys
 The metadata associated with an active `did:plc` identifier at any point in time is listed below. The encoding and structure differs somewhat from DID document formatting and semantics, but this information is sufficient to render a valid DID document.
 
 - `did` (string): the full DID identifier
-- `rotationKeys` (array of strings): priority-ordered list of public keys in `did:key` encoding. must include least 1 key and at most 5 keys, with no duplication. control of the DID identifier rests in these keys. not included in DID document.
-- `verificationMethods` (map with string keys and values): maps services to public keys, stored in `did:key` encoding. The service id strings should not include a `#` prefix; that will be added when rendering the DID document. used to generate `verificationMethods` of DID document. these keys do not have control over the DID document.
+- `rotationKeys` (array of strings): priority-ordered list of public keys in `did:key` encoding. Must include at least 1 key and at most 10 keys, with no duplication. Control of the DID identifier rests in these keys. Not included in DID document.
+- `verificationMethods` (map with string keys and values): maps verification method IDs to cryptographic public keys, stored in `did:key` encoding. The verification method ID strings should not include a `#` prefix; that will be added when rendering the DID document. Used to generate `verificationMethod` section of DID document. These keys do not have control over the DID document.
 - `alsoKnownAs` (array of strings): priority-ordered list of URIs which indicate other names or aliases associated with the DID identifier
-- `services` (map with string keys; values are maps with `type` and `endpoint` string fields): a set of service / URL mappings. the key strings should not include a `#` prefix; that will be added when rendering the DID document.
+- `services` (map with string keys; values are maps with `type` and `endpoint` string fields): a set of service / URL mappings. The key strings should not include a `#` prefix; that will be added when rendering the DID document.
 
 Every update operation to the DID identifier, including the initial creation operation (the genesis operation), contains all of the above information, except for the `did` field. The DID itself is generated from a hash of the signed genesis operation (details described below), which makes the DID entirely self-certifying. Updates after initial creation contain a pointer to the most-recent previous operation (by hash).
 
 Operations are signed and submitted to the central PLC directory server over an un-authenticated HTTP request. The PLC server validates operations against any and all existing operations on the DID (including signature validation, recovery time windows, etc), and either rejects the operation or accepts and permanently stores the operation, along with a server-generated timestamp.
 
-A special operation type is a "tombstone", which clears all of the data fields and permanently deactivates the DID. Note that the usual recovery time window applies to tombstone operations.
+A special operation type is a "tombstone", which clears all of the data fields and permanently deactivates the DID. No new operations can follow a tombstone operation (i.e. an operation `prev` cannot reference a tombstone operation). Note that the usual recovery time window applies to tombstone operations.
 
 Note that `rotationKeys` and `verificationMethods` (signing keys) may have public keys which are reused across many accounts. There is not necessarily a one-to-one mapping between a DID and either rotation keys or signing keys.
 
@@ -66,11 +66,20 @@ There is also a deprecated legacy operation format, supported _only_ for creatio
 - `prev` (null): always include, but always with value `null`
 - `sig` (string): signature of the operation (same as above)
 
-Legacy `create` operations are stored in the PLC registry and may be returned in responses, so validating software needs to support that format. Conversion of the legacy format to "regular" operation format is relatively straight-forward, but there exist many `did:plc` identifiers where the DID identifier itself is based on the hash of the old format, so they will unfortunately be around forever.
+Legacy `create` operations are stored in the PLC registry and may be returned in responses, so validating software needs to support that format. As an operational rule, the directory no longer accepts new legacy genesis operations going forward. Hashes (CIDs), signatures, and DID identifier strings are computed from the legacy operation CBOR encoding. Conversion of the legacy format to "regular" operation format for the purpose of validating operation logs is relatively straight-forward:
+
+- `verificationMethods` gets a single pair with key `atproto` and the value of `signingKey`
+- `rotationKeys` gets two keys: `recoveryKey` followed by `signingKey`
+- `alsoKnownAs` gets a single element: `handle` (with `at://` prefix)
+- `services` gets a single pair with key `atproto_pds`, type `AtprotoPersonalDataServer`, and the previous `service` value (with `https://` prefix) as the endpoint URL
+
+Operations must be rejected as invalid if they have an unknown `type`, contain unexpected data fields, have incorrect field data types, have duplicate fields, contain invalid Unicode strings, etc.
 
 The process for signing and hashing operation objects is to first encode them in the DAG-CBOR binary serialization format. [DAG-CBOR](https://ipld.io/specs/codecs/dag-cbor/spec/) is a restricted subset of the Concise Binary Object Representation (CBOR), an IETF standard (RFC 8949), with semantics and value types similar to JSON.
 
-As an anti-abuse mechanism, operations have a maximum size when encoded as DAG-CBOR. The current limit is 7500 bytes.
+Any CID fields (eg, `prev`) are encoded as simple strings, not as CBOR tag 42 "CID Links" or as JSON wrapper objects.
+
+As an anti-abuse mechanism, operations have a maximum size when encoded as DAG-CBOR. The current limit is 4000 bytes.
 
 For signatures, the object is first encoded as DAG-CBOR _without_ the `sig` field at all (as opposed to a `null` value in that field). Those bytes are signed using ECDSA-SHA256, and the signature value is encoded as follows:
 
@@ -90,8 +99,10 @@ For `prev` references, the SHA-256 of the previous operation's bytes are encoded
 
 - CIDv1
 - `base32` multibase encoding (prefix: `b`)
-- `dag-cbor` multibase type (code: 0x71)
+- `dag-cbor` multicodec type (code: 0x71)
 - `sha-256` multihash (code: 0x12)
+
+CIDs which do not match these parameters are invalid and must be rejected.
 
 Rotation keys are serialized as strings using [did:key](https://w3c-ccg.github.io/did-key-spec/), and only `secp256k1` ("k256") and NIST P-256 ("p256") are currently supported.
 
@@ -99,18 +110,19 @@ The signing keys (`verificationMethods`) are also serialized using `did:key` in 
 
 Although `verificationMethods` signing keys can be of any key type (unlike rotation keys), they must still be syntactically valid. i.e. They must have a `did:key:` prefix, followed by a `base58btc` multibase string.
 
-The DID itself is derived from the hash of the first operation in the log, called the "genesis" operation. The signed operation is encoded in DAG-CBOR; the bytes are hashed with SHA-256; the hash bytes are `base32`-encoded (not hex encoded) as a string; and that string is truncated to 24 chars to yield the "identifier" segment of the DID.
+The DID itself is derived from the hash of the first operation in the log, called the "genesis" operation. The signed operation is encoded in DAG-CBOR; the bytes are hashed with SHA-256; the hash bytes are `base32` encoded as a string; and that string is truncated to 24 chars to yield the "identifier" segment of the DID. The `base32` alphabet used is lowercase [RFC-4648 Section 6](https://www.rfc-editor.org/info/rfc4648/#section-6).
 
 In pseudo-code:
-`did:plc:${base32Encode(sha256(createOp)).slice(0,24)}`
+`did:plc:${base32Encode(sha256(cborEncode(createOp))).slice(0,24)}`
 
 ### Identifier Syntax
 
-The DID PLC method name is `plc`. The identifier part is 24 characters long, including only characters from the `base32` encoding set. An example is `did:plc:yk4dd2qkboz2yv6tpubpc6co`. This means:
+The DID PLC method name is `plc`. An example is `did:plc:yk4dd2qkboz2yv6tpubpc6co`. The syntax rules are:
 
-- the overall identifier length is 32 characters
-- the entire identifier is lower-case (and should be normalized to lower-case)
-- the entire identifier is ASCII, and includes only the characters `a-z`, `0-9`, and `:` (and does not even use digits `0189`)
+- the overall DID string is 32 ASCII characters: an 8 character prefix (`did:plc:`) followed by a 24 character "identifier" part
+- the "identifier" part contains only characters from the `base32` encoding set
+- the entire DID string is lowercase (and comparison is case-sensitive)
+- the entire DID string is ASCII, and includes only the characters `a-z`, `0-9`, and `:` (and does not actually use digits `0189`)
 
 ### Key Rotation & Account Recovery
 
@@ -120,13 +132,15 @@ The set of rotation keys for a DID is not included in the DID document. They are
 
 Keys are listed in the `rotationKeys` field of operations in order of descending authority.
 
-The PLC server provides a 72hr window during which a higher authority rotation key can "rewrite" history, clobbering any operations (or chain of operations) signed by a lower-authority rotation key.
+The PLC server provides a 72hr window after a given operation is accepted, during which a higher authority rotation key can "rewrite" history and clobber any operations (or chain of operations) signed by a lower-authority rotation key.
 
 To do so, that key must sign a new operation that points to the CID of the last "valid" operation - ie the fork point.
 The PLC server will accept this recovery operation as long as:
 
-- it is submitted within 72hrs of the to-be-invalidated operation
-- the key used for the signature has a lower index in the `rotationKeys` array than the key that signed the to-be-invalidated operation
+- it is submitted within 72hrs of the to-be-invalidated operation (the first operation after the fork)
+- the key used for the signature has a lower index in the `rotationKeys` array of the prior operation than the key that signed the to-be-invalidated operation
+
+It is the responsibility of identity holders to configure keys with appropriate priority order, detect unauthorized PLC operations, and to override them by submitting a recovery operation within the invalidation time window. The PLC server itself does not provide automated monitoring or recovery, but independent service providers could.
 
 ### Privacy and Security Concerns
 
@@ -140,16 +154,20 @@ The timestamp metadata encoded in the PLC audit log could be cross-verified agai
 
 If "rotation" and "signing" keys are reused across multiple accounts, it could reveal non-public identity details or relationships. For example, if two individuals cross-share rotation keys as a trusted backup, that information is public. If device-local recovery or signing keys are uniquely shared by two identifiers, that would indicate that those identities may actually be the same person.
 
+Identifier strings are truncated to 24 characters, which is 120 bits of data in base32 encoding. Mining for a second genesis operation for an existing identifier (a second preimage) is not feasible, but a well-resourced attacker could in theory mine for two new genesis operations that share a truncated identifier (a birthday collision). This would result in a new DID that has two distinct operation logs. This would be a very expensive attack and not gain the attacker any control or advantage over other identities. Just in case, the PLC directory server must reject new genesis operations that collide with an existing identifier.
+
 #### PLC Server Trust Model
 
-The PLC server has a public endpoint to receive operation objects from any client (without authentication). The server verifies operations, orders them according to recovery rules, and makes the log of operations publicly available.
+The PLC directory server has a public HTTP endpoint to receive operation submissions from any client without authentication. The directory server verifies operations, orders them according to recovery rules, and makes the log of operations publicly available.
 
-The operation log is self-certifying, and contains all the information needed to construct (or verify) the the current state of the DID document.
+The operation log is mostly self-certifying, and contains all the information needed to construct (or verify) the the current state of the DID document. Operation timestamps are determined and stored by the directory server and are not self-certifying. Note that the "recovery" precedence rules depend on timestamps. This means that in scenarios involving a recovery operation, manipulation of operation timestamps can impact which branch of the operation log is valid.
 
-Some trust is required in the PLC server. Its attacks are limited to:
+Some trust is required in the PLC directory server. Its attacks are limited to:
 
-- Denial of service: rejecting valid operations, or refusing to serve some information about the DID
-- Misordering: In the event of a fork in DID document history, the server could choose to serve the "wrong" fork
+- Denial of service: rejecting valid operations, or refusing to serve some information about certain DIDs
+- History redaction: the server could hide previously accepted valid operations, impacting the current state of a DID document
+- Timestamp manipulation: the server can falsify operation timestamps to present alternative views on which operations arrived when, which can impact forking logic
+- Naive DID resolution: clients which do not fetch and verify complete PLC operation logs can be served falsified DID documents
 
 ### DID Creation
 
@@ -175,7 +193,7 @@ To summarize the process of updating a new `did:plc` identifier:
 - serialize the "unsigned" operation with DAG-CBOR, and sign the resulting bytes with one of the previously-existing `rotationKeys`. encode the signature as `base64url`, and use that to construct a "signed" operation object
 - serialize the "signed" operation as simple JSON, and submit it via HTTP POST to `https://plc.directory/:did`
 - if the HTTP status code is successful, the DID has been updated
-- the DID update may be nullified by a "rotation" operation during the recovery window (currently 72hr)
+- the DID update may be nullified by a "recovery" operation during the recovery window (currently 72hr)
 
 Updates to an existing PLC identifier may use the `If-Match` HTTP header to prevent accidental rollbacks or clobbering. If the `If-Match` header includes a content hash (CID), it is matched against the current PLC op value, and the request will be rejected if not. If the `If-Match` header contains a wildcard (`*`), then the operation must be an update (not identifier creation).
 
@@ -188,7 +206,7 @@ To summarize the process of de-activating an existing `did:plc` identifier:
 - serialize the "unsigned" tombstone operation with DAG-CBOR, and sign the resulting bytes with one of the previously-existing `rotationKeys`. encode the signature as `base64url`, and use that to construct a "signed" tombstone operation object
 - serialize the "signed" tombstone operation as simple JSON, and submit it via HTTP POST to `https://plc.directory/:did`
 - if the HTTP status code is successful, the DID has been deactivated
-- the DID deactivation may be nullified by a "rotation" operation during the recovery window (currently 72hr)
+- the DID deactivation may be nullified by a "recovery" operation during the recovery window (currently 72hr)
 
 ### DID Resolution
 
@@ -202,7 +220,7 @@ The PLC-specific state data (based on the most recent operation) can be fetched 
 
 As an additional check against abuse by the PLC server, and to promote resiliency, the set of all identifiers is enumerable, and the set of all operations for all identifiers (even "nullified" operations) can be enumerated and audited.
 
-The log of currently-valid operations for a given DID, as JSON, can be found at: `https://plc.directory/:did/log/audit`
+The log of currently-valid operations for a given DID, as JSON, can be found at: `https://plc.directory/:did/log`
 
 The audit history of a given DID (complete with timestamps and invalidated forked histories), as JSON, can be found at: `https://plc.directory/:did/log/audit`
 
@@ -272,9 +290,9 @@ In certain error conditions, the server will close the connection with a "reason
 
 ### Sequence Number Semantics
 
-The PLC directory service assigns sequence numbers (`seq`) to all accepted operations. These sequence numbers should be seen as an annotation of the authenticated data (similarly to `createdAt` timestamps), and not an intrinsic property of the operations themselves. Sequence numbers are only visible in `/export*` API responses, and they exist to facilitate pagination/cursoring through these endpoints.
+The PLC directory service assigns sequence numbers (`seq`) to all accepted operations. These sequence numbers should be seen as an operational detail to facilitate synchronization, and not an intrinsic property of the operations themselves. Sequence numbers are only visible in `/export*` API responses, and they exist to facilitate pagination/cursoring through these endpoints.
 
-A PLC mirror or replica service could plausibly assign different sequence numbers to the same operations, so long as the operation ordering is internally consistent.
+A PLC mirror or replica service could plausibly assign different sequence numbers to the same operations, so long as the operation ordering is internally consistent. Replicas and mirrors must preserve the `createdAt` timestamps received from the upstream directory.
 
 ## Example
 
@@ -288,11 +306,11 @@ const genesisOp = {
     atproto: 'did:key:zSigningKey',
   },
   rotationKeys: ['did:key:zRecoveryKey', 'did:key:zRotationKey'],
-  alsoKnownAs: ['at://alice.test'],
+  alsoKnownAs: ['at://alice.example.com'],
   services: {
     atproto_pds: {
       type: 'AtprotoPersonalDataServer',
-      endpoint: 'https://example.test',
+      endpoint: 'https://pds.example.com',
     },
   },
   prev: null,
@@ -306,11 +324,11 @@ const updateKeys = {
     atproto: 'did:key:zSigningKey',
   },
   rotationKeys: ['did:key:zNewRecoveryKey', 'did:key:zRotationKey'],
-  alsoKnownAs: ['at://alice.test'],
+  alsoKnownAs: ['at://alice.example.com'],
   services: {
     atproto_pds: {
       type: 'AtprotoPersonalDataServer',
-      endpoint: 'https://example.test',
+      endpoint: 'https://pds.example.com',
     },
   },
   prev: CID(genesisOp),
@@ -325,11 +343,11 @@ const invalidUpdate = {
     atproto: 'did:key:zAttackerKey',
   },
   rotationKeys: ['did:key:zAttackerKey'],
-  alsoKnownAs: ['at://bob.test'],
+  alsoKnownAs: ['at://bob.example.com'],
   services: {
     atproto_pds: {
       type: 'AtprotoPersonalDataServer',
-      endpoint: 'https://example.test',
+      endpoint: 'https://pds.example.com',
     },
   },
   prev: CID(updateKeys),
@@ -343,11 +361,11 @@ const recoveryOp = {
     atproto: 'did:key:zSigningKey',
   },
   rotationKeys: ['did:key:zRecoveryKey'],
-  alsoKnownAs: ['at://alice.test'],
+  alsoKnownAs: ['at://alice.example.com'],
   services: {
     atproto_pds: {
       type: 'AtprotoPersonalDataServer',
-      endpoint: 'https://example.test',
+      endpoint: 'https://pds.example.com',
     },
   },
   prev: CID(genesisOp),
@@ -367,15 +385,15 @@ The following data:
   },
   rotationKeys: [
     'did:key:zDnaedvvAsDE6H3BDdBejpx9ve2Tz95cymyCAKF66JbyMh1Lt',
-    'did:key:zDnaeh9v2RmcMo13Du2d6pjUf5bZwtauYxj3n9dYjw4EZUAR7'
+    'did:key:zDnaeaJywFL3w6JkaCaRzrAsoiiDSM8nKsYAWTkJJm7cC9djq'
   ],
   alsoKnownAs: [
-    'at://alice.test'
+    'at://alice.example.com'
   ],
   services: {
     atproto_pds: {
       type: "AtprotoPersonalDataServer",
-      endpoint: "https://example.test"
+      endpoint: "https://pds.example.com"
     }
   }
 }
@@ -391,10 +409,10 @@ Will be presented as the following DID document:
     'https://w3id.org/security/suites/ecdsa-2019/v1'
   ],
   id: 'did:plc:7iza6de2dwap2sbkpav7c6c6',
-  alsoKnownAs: [ 'at://alice.test' ],
+  alsoKnownAs: [ 'at://alice.example.com' ],
   verificationMethod: [
     {
-      id: '#atproto',
+      id: 'did:plc:7iza6de2dwap2sbkpav7c6c6#atproto',
       type: 'Multikey',
       controller: 'did:plc:7iza6de2dwap2sbkpav7c6c6',
       publicKeyMultibase: 'zDnaeh9v2RmcMo13Du2d6pjUf5bZwtauYxj3n9dYjw4EZUAR7'
@@ -404,7 +422,7 @@ Will be presented as the following DID document:
     {
       id: '#atproto_pds',
       type: 'AtprotoPersonalDataServer',
-      serviceEndpoint: 'https://example2.com'
+      serviceEndpoint: 'https://pds.example.com'
     }
   ]
 }
@@ -433,6 +451,14 @@ A "DID PLC history explorer" web interface would make the public nature of the D
 It is conceivable that longer DID PLCs, with more of the SHA-256 characters, will be supported in the future. It is also conceivable that a different hash algorithm would be allowed. Any such changes would allow existing DIDs in their existing syntax to continue being used.
 
 ## Changelog
+
+### UNRELEASED
+
+- Update to match operational limits (4000 bytes, 10 `rotationKeys`).
+- Expand on PLC directory server threat model.
+- Discuss identifier truncated hash collisions.
+- Clarify how to order legacy op keys as rotation keys.
+- Many smaller clarifications and corrections.
 
 ### 2026-11-23 (v0.3.1)
 
