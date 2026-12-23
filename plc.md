@@ -13,7 +13,7 @@ Control over a `did:plc` identity rests in a set of reconfigurable rotation keys
 The metadata associated with an active `did:plc` identifier at any point in time is listed below. The encoding and structure differs somewhat from DID document formatting and semantics, but this information is sufficient to render a valid DID document.
 
 - `did` (string): the full DID identifier
-- `rotationKeys` (array of strings): priority-ordered list of public keys in `did:key` encoding. Must include least 1 key and at most 10 keys, with no duplication. control of the DID identifier rests in these keys. not included in DID document.
+- `rotationKeys` (array of strings): priority-ordered list of public keys in `did:key` encoding. Must include at least 1 key and at most 10 keys, with no duplication. Control of the DID identifier rests in these keys. Not included in DID document.
 - `verificationMethods` (map with string keys and values): maps protocol IDs to cryptographic public keys, stored in `did:key` encoding. The protocol ID strings should not include a `#` prefix; that will be added when rendering the DID document. Used to generate `verificationMethod` section of DID document. These keys do not have control over the DID document.
 - `alsoKnownAs` (array of strings): priority-ordered list of URIs which indicate other names or aliases associated with the DID identifier
 - `services` (map with string keys; values are maps with `type` and `endpoint` string fields): a set of service / URL mappings. The key strings should not include a `#` prefix; that will be added when rendering the DID document.
@@ -22,7 +22,7 @@ Every update operation to the DID identifier, including the initial creation ope
 
 Operations are signed and submitted to the central PLC directory server over an un-authenticated HTTP request. The PLC server validates operations against any and all existing operations on the DID (including signature validation, recovery time windows, etc), and either rejects the operation or accepts and permanently stores the operation, along with a server-generated timestamp.
 
-A special operation type is a "tombstone", which clears all of the data fields and permanently deactivates the DID. No new operations can follow a tombstone operation (aka, an operation `prev` can not reference a tombstone operation). Note that the usual recovery time window applies to tombstone operations.
+A special operation type is a "tombstone", which clears all of the data fields and permanently deactivates the DID. No new operations can follow a tombstone operation (i.e. an operation `prev` cannot reference a tombstone operation). Note that the usual recovery time window applies to tombstone operations.
 
 Note that `rotationKeys` and `verificationMethods` (signing keys) may have public keys which are reused across many accounts. There is not necessarily a one-to-one mapping between a DID and either rotation keys or signing keys.
 
@@ -154,7 +154,7 @@ The timestamp metadata encoded in the PLC audit log could be cross-verified agai
 
 If "rotation" and "signing" keys are reused across multiple accounts, it could reveal non-public identity details or relationships. For example, if two individuals cross-share rotation keys as a trusted backup, that information is public. If device-local recovery or signing keys are uniquely shared by two identifiers, that would indicate that those identities may actually be the same person.
 
-Identifier strings are truncated, with 24 characters of base32 data, encoding 120 bits. Mining for a second genesis for an existing identifier (a second preiage) is not feasible, but a well-resourced attacker could find two genesis operations that share a truncated identifier (a birthday collision). Such a DID would have two separate valid operation logs. The PLC directory server must reject new genesis operations that collide with an existing identifier.
+Identifier strings are truncated, with 24 characters of base32 data, encoding 120 bits. Mining for a second genesis for an existing identifier (a second preimage) is not feasible, but a well-resourced attacker could find two genesis operations that share a truncated identifier (a birthday collision). Such a DID would have two separate valid operation logs. The PLC directory server must reject new genesis operations that collide with an existing identifier.
 
 #### PLC Server Trust Model
 
@@ -168,7 +168,7 @@ Some trust is required in the PLC directory server. Its attacks are limited to:
 - History redaction: the server could hide previously accepted valid operations, impacting the current state of a DID document
 - Timestamp manipulation: the server can falsify operation timestamps to present alternative views on which operations arrived when, which can impact forking logic
 - Naive DID resolution: clients which do not fetch and verify complete PLC operation logs can be served falsified DID documents
-- Alternative genesis operation: in the event of a (mined) identifier hash collision (multiple genesis operations with the same truncated DID string), the directory could chose which operation log to serve
+- Alternative genesis operation: in the event of a (mined) identifier hash collision (multiple genesis operations with the same truncated DID string), the directory could choose which operation log to serve
 
 ### DID Creation
 
