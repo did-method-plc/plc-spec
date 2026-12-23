@@ -168,7 +168,6 @@ Some trust is required in the PLC directory server. Its attacks are limited to:
 - History redaction: the server could hide previously accepted valid operations, impacting the current state of a DID document
 - Timestamp manipulation: the server can falsify operation timestamps to present alternative views on which operations arrived when, which can impact forking logic
 - Naive DID resolution: clients which do not fetch and verify complete PLC operation logs can be served falsified DID documents
-- Multiple genesis operations: in the hypothetical situation of mined novel genesis operations which both hash to the same identifier (birthday collision), the directory could be inconsistent about which operation log to return. This would not impact any existing identities in the directory, and is not a serious concern in practice.
 
 ### DID Creation
 
